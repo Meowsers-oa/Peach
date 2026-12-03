@@ -85,7 +85,7 @@ public class Window {
 	// The reason why there are not specific getX, getHeight etc methods
 	// is just cuz I'm too lazy ok leave me alone. I'd rather write this
 	public void setDimensions(int width, int height) {
-		this.height = height;
+		this.width = width;
 		this.height = height;
 		GLFW.glfwSetWindowSize(this.handle, width, height);
 	}

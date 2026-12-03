@@ -1,3 +1,4 @@
+
 package net.meowsers.peach.rendering;
 
 import static org.lwjgl.opengl.GL41.*;
@@ -28,6 +29,9 @@ public class Renderer {
 		fragmentShader = ResourceManager.asset("fragmentShader", "shaders/default.frag");
 		shader = new Shader(vertexShader, fragmentShader);
 
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		
 		vao = glGenVertexArrays();
 		vbo = glGenBuffers();
 		ebo = glGenBuffers();
@@ -56,6 +60,7 @@ public class Renderer {
 		indices.clear();
 	}
 
+	/** Adds a vertex in window coordinates, with the origin at the top left. */
 	public static int addVertex(Vertex vertex) {
 		if(vertices.remaining() < FLOATS_PER_VERTEX) throw new IllegalStateException("Batch vertex capacity exceeded");
 

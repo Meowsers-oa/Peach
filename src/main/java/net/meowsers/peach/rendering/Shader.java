@@ -45,6 +45,7 @@ public class Shader {
 	
 	
 	public void sendFloat(String name, float value) { glUniform1f(glGetUniformLocation(program, name), value); }
+	public void send2f(String name, float x, float y) { glUniform2f(glGetUniformLocation(program, name), x, y); }
 	public void sendInt(String name, int value) { glUniform1i(glGetUniformLocation(program, name), value); }
 	public void send4x4f(String name, Matrix4f mat) {
 		float[] floatMat = new float[16];

@@ -40,7 +40,12 @@ public class Peach {
 			
 			app.internalUpdate(dt);
 			
+			int width = app.window().getWidth();
+			int height = app.window().getHeight();
+			if(width <= 0 || height <= 0) continue;
+
 			Renderer.getShader().bind();
+			Renderer.getShader().send2f("windowSize", width, height);
 			Renderer.drawBatch();
 		}
 	}
