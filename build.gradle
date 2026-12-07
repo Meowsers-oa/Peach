@@ -1,0 +1,12 @@
+plugins {
+    id 'java'
+}
+
+group = "net.meowsers"
+version = "0.1"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
