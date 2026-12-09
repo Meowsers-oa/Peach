@@ -13,6 +13,7 @@ import net.meowsers.peach.rendering.Texture;
 import net.meowsers.peach.utils.TextureBuilder;
 import net.meowsers.peach.utils.Timer;
 import net.meowsers.peach.world.objects.Player;
+import net.meowsers.peach.world.objects.SpriteObject;
 
 public class Main extends Game {
 	public static void main(String[] args) { Peach.run(new Main(), 1000, 1000 * 10/16, "Peach"); }
@@ -24,6 +25,7 @@ public class Main extends Game {
 	private SpriteAnimation testAnim = new SpriteAnimation(1, 10, 12, true);
 	private Texture[] tiles;
 	private Texture worldTexture;
+	private SpriteObject collisionTestObj;
 	
 	@Override
 	public void init() {
@@ -32,28 +34,35 @@ public class Main extends Game {
 		window().printStats();
 		this.player = new Player(100, 50, Assets.spritesheetSlot("playerTex", sheet, 0));
 		this.player.renderScale(2);
-		Timer.every(1000, () -> { System.out.println("FPS: " + fpsText); });
+		this.collisionTestObj = new SpriteObject(10, 10, 50, 50, Assets.spritesheetSlot("collisionTestTex", sheet, 20));
+		addCollider(player);
+		addCollider(collisionTestObj);
+		Timer.every(1000, () -> {
+			updateFPS();
+			System.out.println("FPS: " + fpsText); 
+		});
 		this.player.prepareAnimation(sheet, testAnim);
 		int tileSize = sheet.spriteSize();
 		int columns = Math.ceilDiv(window().getRenderWidth(), tileSize);
 		int rows = Math.ceilDiv(window().getRenderHeight(), tileSize);
 		this.tiles = new Texture[columns * rows];
 		for(int i = 0; i < tiles.length; i++) {
-			tiles[i] = (i % columns + i / columns) % 2 == 0 ? sheet.getInSlot(3) : sheet.getInSlot(4);
+			tiles[i] = (i % columns + i / columns) % 2 == 0 ? sheet.getInSlot(0) : sheet.getInSlot(4);
 		}
 		
 		this.worldTexture = TextureBuilder.leftTopToRightBottom(Arrays.asList(tiles), columns * tileSize, rows * tileSize);
 	}
 
 	@Override
-	public void update(float dt) {
-		updateFPS();
+	public void update(float dt) { 
+		
 		this.player.animationPlay(dt);
 	}
 
 	@Override
 	public void render() {
 		Render.rect(0, 0, worldTexture.getWidth(), worldTexture.getHeight(), worldTexture, Color.WHITE);
+		collisionTestObj.render();
 		player.render();
 	}
 

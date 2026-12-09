@@ -8,6 +8,7 @@ import net.meowsers.peach.rendering.Render;
 import net.meowsers.peach.rendering.SpriteAnimation;
 import net.meowsers.peach.rendering.Spritesheet;
 import net.meowsers.peach.rendering.Texture;
+import net.meowsers.peach.world.BoundingBox;
 
 public class SpriteObject extends GameObject {
 
@@ -25,12 +26,18 @@ public class SpriteObject extends GameObject {
 
 	@Override
 	public void render() {
-		Render.rect(x, y, width * renderScale, height * renderScale, texture, Color.WHITE);
+		Render.rect(x(), y(), width() * renderScale, height() * renderScale, texture, Color.WHITE);
+	}
+
+	@Override
+	public BoundingBox boundingBox() {
+		return new BoundingBox(x(), y(), width() * renderScale, height() * renderScale);
 	}
 	
 	public void setTexture(Texture texture) { this.texture = texture; }
 	public Texture texture() { return this.texture; }
 	public void renderScale(int scale) { this.renderScale = scale; }
+	public int renderScale() { return this.renderScale; }
 	
 	public void prepareAnimation(Spritesheet sheet, SpriteAnimation animation) {
 		this.currentAnimation = animation;

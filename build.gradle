@@ -53,7 +53,7 @@ tasks.register('updateReadmeLoc') {
         def total = new groovy.json.JsonSlurper().parseText(result).SUM.code
         def readme = file('README.md')
         def text = readme.getText('UTF-8')
-        def marker = /(?m)^#### Lines of code: \d+[ \t]*$/
+        def marker = /(?m)^#### Lines of code: `\d+`[ \t]*$/
         if (!(text =~ marker).find()) throw new GradleException('README line count marker not found')
         def updated = text.replaceFirst(marker, "#### Lines of code: `${total}`")
         if (updated != text) readme.setText(updated, 'UTF-8')
