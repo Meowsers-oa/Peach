@@ -16,6 +16,9 @@ public class Window {
 	private int width, height, fWidth, fHeight, x, y;
 	private String title;
 	private Color bgColor = Color.BLACK;
+	private int renderWidth, renderHeight;
+	private RenderTarget renderTarget;
+	private boolean renderingFrame;
 	
 	public Window(int width, int height, String title) {
 		this.width = width;
@@ -61,12 +64,29 @@ public class Window {
 	}
 	
 	void beginFrame() {
-		GL41.glViewport(0, 0, fWidth, fHeight);
+		if (renderWidth == 0 && renderTarget != null) {
+			renderTarget.destroy();
+			renderTarget = null;
+		} else if (renderWidth > 0 && (renderTarget == null
+				|| renderTarget.width != renderWidth || renderTarget.height != renderHeight)) {
+			RenderTarget replacement = new RenderTarget(renderWidth, renderHeight);
+			if (renderTarget != null) renderTarget.destroy();
+			renderTarget = replacement;
+		}
+		if (renderTarget != null) {
+			renderTarget.bind();
+		} else {
+			GL41.glBindFramebuffer(GL41.GL_FRAMEBUFFER, 0);
+			GL41.glViewport(0, 0, fWidth, fHeight);
+		}
+		renderingFrame = true;
 		clear();
 	}
 
 	void finishFrame() {
+		if (renderTarget != null) renderTarget.present(fWidth, fHeight);
 		GLFW.glfwSwapBuffers(this.handle);
+		renderingFrame = false;
 	}
 
 	private void clear() {
@@ -75,6 +95,7 @@ public class Window {
 	}
 	
 	public void exit() {
+		if (renderTarget != null) renderTarget.destroy();
 		Callbacks.glfwFreeCallbacks(this.handle);
 		Input.reset();
 		GLFW.glfwDestroyWindow(this.handle);
@@ -88,6 +109,27 @@ public class Window {
 		this.width = width;
 		this.height = height;
 		GLFW.glfwSetWindowSize(this.handle, width, height);
+	}
+
+	public void setRenderResolution(int width, int height) {
+		int limit = GL41.glGetInteger(GL41.GL_MAX_RENDERBUFFER_SIZE);
+		if (width <= 0 || height <= 0 || width > limit || height > limit) {
+			throw new IllegalArgumentException("Render dimensions must be between 1 and " + limit);
+		}
+		renderWidth = width;
+		renderHeight = height;
+	}
+
+	public void useWindowResolution() { renderWidth = renderHeight = 0; }
+
+	public int getRenderWidth() {
+		if (renderingFrame) return renderTarget == null ? width : renderTarget.width;
+		return renderWidth == 0 ? width : renderWidth;
+	}
+
+	public int getRenderHeight() {
+		if (renderingFrame) return renderTarget == null ? height : renderTarget.height;
+		return renderHeight == 0 ? height : renderHeight;
 	}
 
 	public void setPosition(int x, int y) {
@@ -111,4 +153,9 @@ public class Window {
 	public String getTitle() {return this.title;}
 	public Color getColor() {return this.bgColor;}
 	public boolean isOpen() { return !GLFW.glfwWindowShouldClose(this.handle); }
+
+	public void printStats() {
+		System.out.println("Window Resolution: " + width + "x" + height);
+		System.out.println("Render Resolution: " + renderWidth + "x" + renderHeight);
+	}
 }

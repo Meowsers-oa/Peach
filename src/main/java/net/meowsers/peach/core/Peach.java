@@ -6,6 +6,7 @@ import net.meowsers.peach.audio.AudioHandler;
 
 import net.meowsers.peach.rendering.Renderer;
 import net.meowsers.peach.input.Input;
+import net.meowsers.peach.utils.Timer;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
@@ -16,46 +17,48 @@ public final class Peach {
 	private static GLFWErrorCallback errorCallback, previousCallback;
 
 	public static void run(Game app, int width, int height, String title) {
+		Objects.requireNonNull(app);
 		init(app, width, height, title);
 		update();
 		exit();
 	}
 
 	private static void init(Game app, int width, int height, String title) {
-		Objects.requireNonNull(app);
+		Peach.app = app;
+		System.out.println(app == null ? "null" : "not null");
 		if (running) throw new IllegalStateException("Peach is already running!");
 		Peach.app = app;
 		errorCallback = GLFWErrorCallback.createPrint(System.err);
 		previousCallback = GLFW.glfwSetErrorCallback(errorCallback);
 		if (!GLFW.glfwInit()) throw new IllegalStateException("Could not initialize GLFW!");
 		running = true;
+		Timer.init();
 		app.internalInit(width, height, title);
 	}
 
 	private static void update() {
 		Window window = app.window();
-		double lastTime = GLFW.glfwGetTime();
 		while (running && window.isOpen()) {
 			GLFW.glfwPollEvents();
 			Input.update();
 			if (!running || !window.isOpen()) break;
 			
-			double now = GLFW.glfwGetTime();
-			float dt = (float) (now - lastTime);
-			lastTime = now;
+			Timer.update();
+			Timer.runScheduledTasks();
 			
-			app.update(dt);
+			app.internalUpdate(Timer.deltaTime());
 			
 			window.beginFrame();
 			Renderer.beginBatch();
 			app.render();
-			Renderer.endFrame(window.getWidth(), window.getHeight());
+			Renderer.endFrame(window.getRenderWidth(), window.getRenderHeight());
 			window.finishFrame();
 		}
 	}
 
 	private static void exit() {
 		app.exit();
+		Timer.exit();
 		
 		Assets.clear();
 		
@@ -70,4 +73,5 @@ public final class Peach {
 	
 	public static boolean isRunning() { return running; }
 	public static void requestExit() { running = false; }
+	public static Game game() { return Peach.app; }
 }
