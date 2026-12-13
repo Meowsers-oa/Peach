@@ -9,8 +9,10 @@ import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
 
+import net.meowsers.peach.input.Input;
 import net.meowsers.peach.rendering.Render;
 import net.meowsers.peach.rendering.Renderer;
+import net.meowsers.peach.utils.Timer;
 
 public class Main {
 	private long window;
@@ -46,10 +48,15 @@ public class Main {
 		glfwSetWindowSizeCallback(window, (handle, w, h) -> { width = w; height = h; });
 		glClearColor(0.12f, 0.14f, 0.17f, 1);
 		Renderer.init();
+		Input.attach(window);
+		Timer.init();
 	}
 
 	private void update() {
 		glfwPollEvents();
+		Input.update();
+		Timer.update();
+		Timer.runScheduledTasks();
 		glClear(GL_COLOR_BUFFER_BIT);
 		Renderer.beginBatch();
 
@@ -62,6 +69,8 @@ public class Main {
 	}
 
 	private void exit() {
+		Timer.exit();
+		Input.reset();
 		Renderer.destroy();
 		Callbacks.glfwFreeCallbacks(window);
 		glfwDestroyWindow(window);
