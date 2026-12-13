@@ -1,80 +1,73 @@
 package net.meowsers;
 
+import static org.lwjgl.glfw.GLFW.*;
+import static org.lwjgl.opengl.GL41.*;
+
 import java.awt.Color;
-import java.util.Arrays;
 
-import net.meowsers.peach.core.Assets;
-import net.meowsers.peach.core.Game;
-import net.meowsers.peach.core.Peach;
+import org.lwjgl.glfw.Callbacks;
+import org.lwjgl.glfw.GLFWErrorCallback;
+import org.lwjgl.opengl.GL;
+
 import net.meowsers.peach.rendering.Render;
-import net.meowsers.peach.rendering.SpriteAnimation;
-import net.meowsers.peach.rendering.Spritesheet;
-import net.meowsers.peach.rendering.Texture;
-import net.meowsers.peach.utils.TextureBuilder;
-import net.meowsers.peach.utils.Timer;
-import net.meowsers.peach.world.objects.Player;
-import net.meowsers.peach.world.objects.SpriteObject;
+import net.meowsers.peach.rendering.Renderer;
 
-public class Main extends Game {
-	public static void main(String[] args) { Peach.run(new Main(), 1000, 1000 * 10/16, "Peach"); }
+public class Main {
+	private long window;
+	private int width = 1000, height = 625;
+	private GLFWErrorCallback errorCallback;
 
-	private String fpsText = "XX FPS";
-	
-	private Spritesheet sheet = new Spritesheet(Assets.loadTexture("spritesheetTex", "textures/spritesheet.png"), 32);
-	private Player player;
-	private SpriteAnimation testAnim = new SpriteAnimation(1, 10, 12, true);
-	private Texture[] tiles;
-	private Texture worldTexture;
-	private SpriteObject collisionTestObj;
-	
-	@Override
-	public void init() {
-		window().setBgColor(new Color(32, 36, 44));
-		window().setRenderResolution(window().getWidth() / 4, window().getHeight() / 4);
-		window().printStats();
-		this.player = new Player(100, 50, Assets.spritesheetSlot("playerTex", sheet, 0));
-		this.player.renderScale(2);
-		this.collisionTestObj = new SpriteObject(10, 10, 50, 50, Assets.spritesheetSlot("collisionTestTex", sheet, 20));
-		addCollider(player);
-		addCollider(collisionTestObj);
-		Timer.every(1000, () -> {
-			updateFPS();
-			System.out.println("FPS: " + fpsText); 
-		});
-		this.player.prepareAnimation(sheet, testAnim);
-		int tileSize = sheet.spriteSize();
-		int columns = Math.ceilDiv(window().getRenderWidth(), tileSize);
-		int rows = Math.ceilDiv(window().getRenderHeight(), tileSize);
-		this.tiles = new Texture[columns * rows];
-		for(int i = 0; i < tiles.length; i++) {
-			tiles[i] = (i % columns + i / columns) % 2 == 0 ? sheet.getInSlot(0) : sheet.getInSlot(4);
-		}
-		
-		this.worldTexture = TextureBuilder.leftTopToRightBottom(Arrays.asList(tiles), columns * tileSize, rows * tileSize);
+	public static void main(String[] args) {
+		Main main = new Main();
+		main.init();
+		while(!glfwWindowShouldClose(main.window)) main.update();
+		main.exit();
 	}
 
-	@Override
-	public void update(float dt) { 
-		
-		this.player.animationPlay(dt);
+	private void init() {
+		errorCallback = GLFWErrorCallback.createPrint(System.err);
+		errorCallback.set();
+		if(!glfwInit()) throw new IllegalStateException("Could not initialize GLFW!");
+		glfwDefaultWindowHints();
+		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+		glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+		glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+		window = glfwCreateWindow(width, height, "Peach", 0, 0);
+		if(window == 0) throw new IllegalStateException("Could not create window!");
+		glfwMakeContextCurrent(window);
+		GL.createCapabilities();
+		glfwSwapInterval(1);
+
+		int[] framebufferWidth = new int[1], framebufferHeight = new int[1];
+		glfwGetFramebufferSize(window, framebufferWidth, framebufferHeight);
+		glViewport(0, 0, framebufferWidth[0], framebufferHeight[0]);
+		glfwSetFramebufferSizeCallback(window, (handle, w, h) -> glViewport(0, 0, w, h));
+		glfwSetWindowSizeCallback(window, (handle, w, h) -> { width = w; height = h; });
+		glClearColor(0.12f, 0.14f, 0.17f, 1);
+		Renderer.init();
 	}
 
-	@Override
-	public void render() {
-		Render.rect(0, 0, worldTexture.getWidth(), worldTexture.getHeight(), worldTexture, Color.WHITE);
-		collisionTestObj.render();
-		player.render();
+	private void update() {
+		glfwPollEvents();
+		glClear(GL_COLOR_BUFFER_BIT);
+		Renderer.beginBatch();
+
+		Render.rect(40, 40, 160, 100, Render.DEFAULT_TEX, new Color(238, 153, 125));
+		Render.triangle(240, 140, 320, 40, 400, 140, Render.DEFAULT_TEX, new Color(125, 183, 166));
+		Render.text("Peach", 40, 180, 32, Color.WHITE);
+
+		Renderer.endFrame(width, height);
+		glfwSwapBuffers(window);
 	}
 
-	@Override
-	public void exit() { }
-	
-	
-	
-	private void updateFPS() {
-		int fps = (int) Timer.averageFPS(1000);
-		fpsText = fps + " FPS";
+	private void exit() {
+		Renderer.destroy();
+		Callbacks.glfwFreeCallbacks(window);
+		glfwDestroyWindow(window);
+		GL.setCapabilities(null);
+		glfwTerminate();
+		glfwSetErrorCallback(null);
+		errorCallback.free();
 	}
-	
-	
 }
